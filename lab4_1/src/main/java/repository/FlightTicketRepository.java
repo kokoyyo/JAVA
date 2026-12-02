@@ -53,9 +53,9 @@ public class FlightTicketRepository {
     public void save(String email, FlightTicket ticket){
         String sql = """ 
                 MERGE INTO FlightTickets (email, phone, passengerName, rate, ticket_type, priceOfTicket, licenses_count,
-                departureDate, included_baggage_name, included_baggage_weight)
+                departureDate, money_balance, included_baggage_name, included_baggage_weight)
                 KEY (email) 
-                VALUES (?,?,?,?,?,?,?,?,?,?)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?)
                 """;
         String deleteOptionsSql = "DELETE FROM FlightTicket_Options WHERE (flight_ticket_email = ?)";
         String insertOptionsSql = """
@@ -78,12 +78,13 @@ public class FlightTicketRepository {
                 ticketStmt.setDouble(6, ticket.getPriceOfTicket());
                 ticketStmt.setInt(7, licenses);
                 ticketStmt.setDate(8, java.sql.Date.valueOf(ticket.getDepartureDate()));
+                ticketStmt.setDouble(9, ticket.getMoneyBalance());
                 if (ticket.getIncludedBaggage() != null) {
-                    ticketStmt.setString(9, ticket.getIncludedBaggage().getName());
-                    ticketStmt.setDouble(10, ticket.getIncludedBaggage().getWeight());
+                    ticketStmt.setString(10, ticket.getIncludedBaggage().getName());
+                    ticketStmt.setDouble(11, ticket.getIncludedBaggage().getWeight());
                 } else {
-                    ticketStmt.setString(9, null);
-                    ticketStmt.setDouble(10, 0.0);
+                    ticketStmt.setString(10, null);
+                    ticketStmt.setDouble(11, 0.0);
                 }
                 ticketStmt.executeUpdate();
                 delOptStmt.setString(1, email);
@@ -144,15 +145,16 @@ public class FlightTicketRepository {
         double priceOfTicket = rs.getDouble("priceOfTicket");
         int licenses_count = rs.getInt("licenses_count");
         Date departureDate = rs.getDate("departureDate");
+        double balance = rs.getDouble("money_balance");
         String included_baggage_name = rs.getString("included_baggage_name");
         double included_baggage_weight = rs.getDouble("included_baggage_weight");
         Baggage baggage = new Baggage(included_baggage_name, included_baggage_weight);
         FlightTicket ticket;
         try {
             if ("CORPORATE".equalsIgnoreCase(ticket_type)) {
-                ticket = new Corporate(passengerName, phone, priceOfTicket, rate, departureDate.toLocalDate(), 10000000000.0, licenses_count, baggage);
+                ticket = new Corporate(passengerName, phone, priceOfTicket, rate, departureDate.toLocalDate(), balance, licenses_count, null);
             } else {
-                ticket = new User(passengerName, phone, priceOfTicket, rate, departureDate.toLocalDate(), 100000000.0, baggage);
+                ticket = new User(passengerName, phone, priceOfTicket, rate, departureDate.toLocalDate(), balance, baggage);
             }
         }   catch (DepatureDateExpiredException e) {
                 throw new DataAccessException("Неверная дата вылета в БД для email " + email, e);
@@ -166,12 +168,26 @@ public class FlightTicketRepository {
                     ticket.addOption(new Option(
                             optRs.getString("option_name"),
                             optRs.getDouble("option_price"),
-                            optRs.getDouble("option_weight")
+                            optRs.getDouble("option_weight"),
+                            true
                     ));
                 }
             }
         }
         return ticket;
     }
-
+    public List<String> findAllEmails() {
+        List<String> emails = new ArrayList<>();
+        String sql = "SELECT email FROM FlightTickets";
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                emails.add(rs.getString("email"));
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Ошибка при получении email", e);
+        }
+        return emails;
+    }
 }

@@ -22,7 +22,7 @@ public class AirlineSystem {
     private final NotificationService notificationService;
     private final FlightTicketRepository repository;
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,6}$");
-    public void registerFlightTicket(String email, FlightTicket ticket){
+    public void registerFlightTicket(String email, FlightTicket ticket) {
         if (email == null || !EMAIL_PATTERN.matcher(email).matches()) {
             throw new InvalidEmailException("Неверный email. [Передано: " + email + "]");
         }
@@ -56,29 +56,13 @@ public class AirlineSystem {
         if (ticket.getMoneyBalance() < finalPrice){
             throw new InsufficientFundsException("На балансе недостаточно средств. [К оплате: " + finalPrice + " рублей. Баланс " + ticket.getMoneyBalance() + " руб.]");
         }
+        ticket.transferAssets(finalPrice);
+        repository.save(email,ticket);
         String message = String.format("%tF, %tT: Билет оплачен на имя %s.\n Тариф [%s]. К оплате: %.2f руб.", now, now,ticket.getPassengerName(),ticket.getRate(), finalPrice);
         notificationService.sendNotification(message,email);
     }
     public int getTotalFlightTickets(){
         return repository.findAll().size();
     }
-//    public void printDatabase() {
-//        System.out.println("\n================ БАЗА ДАННЫХ ПАССАЖИРОВ ================");
-//        System.out.printf("%-30s | %-25s | %-10s | %-10s%n", "Email", "Имя пассажира", "Тариф", "Цена");
-//        System.out.println("--------------------------------------------------------------------------");
-//
-//        for (Map.Entry<String, FlightTicket> entry : database.entrySet()) {
-//            String email = entry.getKey();
-//            FlightTicket ticket = entry.getValue();
-//
-//            System.out.printf("%-30s | %-25s | %-10s | %-10.2f%n",
-//                    email,
-//                    ticket.getPassengerName(),
-//                    ticket.getRate(),
-//                    ticket.calculateFinalPrice());
-//        }
-//        System.out.println("==========================================================");
-//        System.out.println("Всего записей: " + database.size());
-//    }
 
 }

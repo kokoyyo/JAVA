@@ -30,7 +30,7 @@ public class Corporate extends FlightTicket{
         super.addOption(option);
     }
     public double calculateFinalPrice(){
-        final double priceWithRate = switch (getRate()){
+        final double priceWithRate = switch (getRate().toUpperCase()){
             case "ECONOMY" -> 1.0;
             case "COMFORT" -> 1.5;
             case "BUSINESS" -> 3.0;

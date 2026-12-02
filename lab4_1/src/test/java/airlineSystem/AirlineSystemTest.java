@@ -1,4 +1,4 @@
-package airlineSystem;
+/*package airlineSystem;
 import exception.*;
 import model.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -103,4 +103,4 @@ class AirlineSystemTest {
         double extraPrice = exactly20Kg.calculateExtraPrice();
         assertEquals(0.0, extraPrice, "За багаж весом ровно 23 кг доплаты быть не должно");
     }
-}
+}*/

@@ -5,10 +5,16 @@ import lombok.Builder;
 import lombok.ToString;
 @Getter
 @Builder
+@ToString
 public class Option {
     private final String name; // "БАГАЖ", "РУЧНАЯ КЛАДЬ"
     private final double price;
     private final double weight;
+    public Option(String name, double price, double weight, boolean isRestore) {
+        this.name = name;
+        this.price = price;
+        this.weight = weight;
+    }
     public Option(String name, double price, double weight){
         if (name == null || name.trim().isEmpty()){
             throw new InvalidOptionException("Название опции не может быть пустым.");

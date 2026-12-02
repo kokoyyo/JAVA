@@ -30,7 +30,7 @@ public abstract class FlightTicket {
                         LocalDate date, double balance, boolean isCorporate)
             throws DepatureDateExpiredException {
         this(passengerName, phone, priceOfTicket, rate, date, balance,
-                isCorporate ? Baggage.builder().name("Базовый багаж").weight(0.0).build()
+                isCorporate ? null
                         : Baggage.builder().name("Базовый багаж").weight(23.0).build());
     }
 
@@ -63,9 +63,7 @@ public abstract class FlightTicket {
         this.rate = (rate != null) ? rate.toUpperCase() : "ECONOMY";
         this.departureDate = date;
         this.moneyBalance = balance;
-        this.includedBaggage = (baggage != null) ? baggage : Baggage.builder().name("Базовый багаж").weight(0.0).build();
-
-        // НЕ инициализируем addedOption здесь! Оно уже инициализировано в объявлении.
+        this.includedBaggage = baggage;
     }
 
     public abstract double calculateFinalPrice();

@@ -1,12 +1,9 @@
 import lombok.extern.slf4j.Slf4j;
-import model.Corporate;
+import model.*;
 import repository.FlightTicketRepository;
 import service.NotificationService;
 import airlineSystem.AirlineSystem;
 import exception.*;
-import model.FlightTicket;
-import model.Option;
-import model.User;
 import service.ConsoleNotificationService;
 import net.datafaker.Faker;
 import service.imple.EmailNotification;
@@ -48,6 +45,11 @@ public class Main {
                         .activeLicensesCount(faker.number().numberBetween(2, 10))
                         .build();
             } else {
+                double baggageWeight = faker.number().randomDouble(2, 0, 40);
+                Baggage userBaggage = Baggage.builder()
+                        .name("Базовый багаж")
+                        .weight(baggageWeight)
+                        .build();
                 ticket = User.builder()
                         .passengerName(name)
                         .phone(phone)
@@ -55,6 +57,7 @@ public class Main {
                         .rate(rate)
                         .departureDate(departureDate)
                         .moneyBalance(balance)
+                        .includedBaggage(userBaggage)
                         .build();
                 int countOfOptions = faker.number().numberBetween(1, 4);
                 for (int j = 0; j < countOfOptions; j++) {
@@ -90,17 +93,23 @@ public class Main {
         }else {
             System.out.println("[Система] Данные успешно загружены из существующего файла БД H2");
         }
-//        System.out.println("\n=========ОТПРАВКА SMS-УВЕДОМЛЕНИЙ ПЕРВЫМ 10 ПАССАЖИРАМ=========");
-//        List<FlightTicket> allTickets = repository.findAll();
-//        allTickets.stream().limit(10).forEach(ticket -> {
-//            String msg = "Уважаемый " + ticket.getPassengerName() + ", ваш билет оформлен!";
-//            smsService.sendNotification(msg, ticket.getPhone());
-//        });
-//        System.out.println("\n=========ОТПРАВКА EMAIL-УВЕДОМЛЕНИЙ ПЕРВЫМ 10 ПАССАЖИРАМ=========");
-//        List<FlightTicket> allTickets2 = repository.findAll();
-//        allTickets.stream().limit(10).forEach(ticket -> {
-//           system.processPaymentByEmail(email);
-//        });
+        System.out.println("\n=== ПОЛНЫЙ СПИСОК ПОДПИСОК В БД H2 ===");
+        repository.findAll().forEach(System.out::println);
+        System.out.println("\n=========ОТПРАВКА SMS-УВЕДОМЛЕНИЙ ПЕРВЫМ 10 ПАССАЖИРАМ=========");
+        List<FlightTicket> allTickets = repository.findAll();
+        allTickets.stream().limit(10).forEach(ticket -> {
+            String msg = "Уважаемый " + ticket.getPassengerName() + ", ваш билет оформлен!";
+            smsService.sendNotification(msg, ticket.getPhone());
+        });
+        System.out.println("\n=========ОТПРАВКА EMAIL-УВЕДОМЛЕНИЙ ПЕРВЫМ 10 ПАССАЖИРАМ=========");
+        List<String> emails = repository.findAllEmails();
+        emails.stream().limit(10).forEach(email -> {
+            try {
+                system.processPaymentByEmail(email);
+            } catch (FlightTicketNotFoundException | InsufficientFundsException e) {
+                System.out.println("[Ошибка для " + email + "]: " + e.getMessage());
+            }
+        });
 
 
         System.out.println("--------------АНАЛИТИКА STREAM API--------------");
@@ -108,20 +117,19 @@ public class Main {
         System.out.println("\nОбщая выручка: " + system.calculateTotalRevenue());
         System.out.println("\nКоличество BUSINESS билетов: " + system.countBusinessTickets());
         List<FlightTicket> businessClients = system.findVIPTickets(30000);
-        System.out.println("\nBUSINESS-пассажиры (стоимость билета > 30000 руб.): " + businessClients.size());
+        System.out.println("\nVIP-пассажиры (стоимость билета > 30000 руб.): " + businessClients.size());
         businessClients.stream().limit(5).forEach(ticket -> System.out.printf("  * %s [%s] — %.2f руб. (опций: %d)%n",
                 ticket.getPassengerName(), ticket.getRate(), ticket.calculateFinalPrice(), ticket.getAddedOption().size()));
         System.out.println("\nРаспределение по тарифам:");
         Map<String, List<FlightTicket>> grouped = system.groupTicketsByRate();
         grouped.forEach((plan, tickets) -> System.out.printf("  - Тариф %s: %d чел.%n", plan, tickets.size()));
         System.out.println("=========Проверка обработки исключений=========");
-//        try{
-//            system.processPaymentByEmail("some_email@mail.ru");
-//        }catch(FlightTicketNotFoundException | InsufficientFundsException e) {
-//            System.out.println("[Перехвачено исключение] " + e.getMessage());
-//        }
+        try{
+            system.processPaymentByEmail("some_email@mail.ru");
+        }catch(FlightTicketNotFoundException | InsufficientFundsException e) {
+            System.out.println("[Перехвачено исключение] " + e.getMessage());
+        }
 
-        System.out.println("\n=== ПОЛНЫЙ СПИСОК ПОДПИСОК В БД H2 ===");
-        repository.findAll().forEach(System.out::println);
+
     }
 }

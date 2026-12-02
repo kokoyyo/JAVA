@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS FlightTickets(
     priceOfTicket DOUBLE NOT NULL,
     licenses_count INT DEFAULT 1,
     departureDate DATE,
+    money_balance DOUBLE DEFAULT 0.0,
     included_baggage_name VARCHAR(100),
     included_baggage_weight DOUBLE
 
