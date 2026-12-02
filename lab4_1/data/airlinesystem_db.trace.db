@@ -1,0 +1,85 @@
+2026-12-02 15:35:25.515883+03:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLNonTransientException: Неизвестный тип данных: "DEPARTUREDATE"
+Unknown data type: "DEPARTUREDATE"; SQL statement:
+CREATE TABLE IF NOT EXISTS FlightTickets(
+    email VARCHAR(255) PRIMARY KEY,
+    phone VARCHAR(12) NOT NULL,
+    passengerName VARCHAR(255) NOT NULL,
+    rate VARCHAR(10) NOT NULL,
+    ticket_type VARCHAR(20) NOT NULL,
+    priceOfTicket DOUBLE NOT NULL,
+    licenses_count INT DEFAULT 1,
+    departureDate,
+    included_baggage_name VARCHAR(100),
+    included_baggage_weight DOUBLE
+
+) [50004-232]
+	at org.h2.message.DbException.getJdbcSQLException(DbException.java:566)
+	at org.h2.message.DbException.getJdbcSQLException(DbException.java:489)
+	at org.h2.message.DbException.get(DbException.java:223)
+	at org.h2.message.DbException.get(DbException.java:199)
+	at org.h2.table.Table.setColumns(Table.java:482)
+	at org.h2.table.TableBase.<init>(TableBase.java:73)
+	at org.h2.mvstore.db.MVTable.<init>(MVTable.java:139)
+	at org.h2.mvstore.db.Store.createTable(Store.java:216)
+	at org.h2.schema.Schema.createTable(Schema.java:797)
+	at org.h2.command.ddl.CreateTable.update(CreateTable.java:112)
+	at org.h2.command.CommandContainer.update(CommandContainer.java:139)
+	at org.h2.command.Command.executeUpdate(Command.java:304)
+	at org.h2.command.Command.executeUpdate(Command.java:248)
+	at org.h2.jdbc.JdbcStatement.executeInternal(JdbcStatement.java:262)
+	at org.h2.jdbc.JdbcStatement.execute(JdbcStatement.java:231)
+	at repository.FlightTicketRepository.initDatabase(FlightTicketRepository.java:44)
+	at Main.main(Main.java:83)
+2026-12-02 15:37:01.986292+03:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Синтаксическая ошибка в выражении SQL "CREATE TABLE IF NOT EXISTS FlightTicket_Options(\000a    id INT AUTO_INCREMENT PRIMARY KEY,\000a    flight_ticket_email VARCHAR(255) NOT NULL,\000a    flight_ticket_phone VARCHAR(12) NOT NULL,\000a    option_name VARCHAR(100) NOT NULL,\000a    option_price DOUBLE NOT NULL,\000a    option_weight DOUBLE NOT NULL,\000a    FOREIGN KEY (flight_ticket_email) REFERENCES FlightTickets(email) ON DELETE CASCADE,\000a[*])"; ожидалось "identifier"
+Syntax error in SQL statement "CREATE TABLE IF NOT EXISTS FlightTicket_Options(\000a    id INT AUTO_INCREMENT PRIMARY KEY,\000a    flight_ticket_email VARCHAR(255) NOT NULL,\000a    flight_ticket_phone VARCHAR(12) NOT NULL,\000a    option_name VARCHAR(100) NOT NULL,\000a    option_price DOUBLE NOT NULL,\000a    option_weight DOUBLE NOT NULL,\000a    FOREIGN KEY (flight_ticket_email) REFERENCES FlightTickets(email) ON DELETE CASCADE,\000a[*])"; expected "identifier"; SQL statement:
+CREATE TABLE IF NOT EXISTS FlightTicket_Options(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    flight_ticket_email VARCHAR(255) NOT NULL,
+    flight_ticket_phone VARCHAR(12) NOT NULL,
+    option_name VARCHAR(100) NOT NULL,
+    option_price DOUBLE NOT NULL,
+    option_weight DOUBLE NOT NULL,
+    FOREIGN KEY (flight_ticket_email) REFERENCES FlightTickets(email) ON DELETE CASCADE,
+) [42001-232]
+2026-12-02 16:48:06.353530+03:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLDataException: Параметр "#1" не установлен
+Parameter "#1" is not set; SQL statement:
+INSERT INTO FlightTicket_Options (flight_ticket_email, option_name, option_price, option_weight)
+VALUES(?,?,?,?) [90012-232]
+	at org.h2.message.DbException.getJdbcSQLException(DbException.java:658)
+	at org.h2.message.DbException.getJdbcSQLException(DbException.java:489)
+	at org.h2.message.DbException.get(DbException.java:223)
+	at org.h2.message.DbException.get(DbException.java:199)
+	at org.h2.expression.Parameter.checkSet(Parameter.java:97)
+	at org.h2.command.Prepared.checkParameters(Prepared.java:201)
+	at org.h2.command.CommandContainer.update(CommandContainer.java:129)
+	at org.h2.command.Command.executeUpdate(Command.java:304)
+	at org.h2.command.Command.executeUpdate(Command.java:248)
+	at org.h2.jdbc.JdbcPreparedStatement.executeUpdateInternal(JdbcPreparedStatement.java:213)
+	at org.h2.jdbc.JdbcPreparedStatement.executeUpdate(JdbcPreparedStatement.java:172)
+	at repository.FlightTicketRepository.save(FlightTicketRepository.java:98)
+	at airlineSystem.AirlineSystem.registerFlightTicket(AirlineSystem.java:29)
+	at Main.generatePassangers(Main.java:77)
+	at Main.main(Main.java:89)
+2026-12-02 16:48:14.327535+03:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLDataException: Параметр "#1" не установлен
+Parameter "#1" is not set; SQL statement:
+INSERT INTO FlightTicket_Options (flight_ticket_email, option_name, option_price, option_weight)
+VALUES(?,?,?,?) [90012-232]
+	at org.h2.message.DbException.getJdbcSQLException(DbException.java:658)
+	at org.h2.message.DbException.getJdbcSQLException(DbException.java:489)
+	at org.h2.message.DbException.get(DbException.java:223)
+	at org.h2.message.DbException.get(DbException.java:199)
+	at org.h2.expression.Parameter.checkSet(Parameter.java:97)
+	at org.h2.command.Prepared.checkParameters(Prepared.java:201)
+	at org.h2.command.CommandContainer.update(CommandContainer.java:129)
+	at org.h2.command.Command.executeUpdate(Command.java:304)
+	at org.h2.command.Command.executeUpdate(Command.java:248)
+	at org.h2.jdbc.JdbcPreparedStatement.executeUpdateInternal(JdbcPreparedStatement.java:213)
+	at org.h2.jdbc.JdbcPreparedStatement.executeUpdate(JdbcPreparedStatement.java:172)
+	at repository.FlightTicketRepository.save(FlightTicketRepository.java:98)
+	at airlineSystem.AirlineSystem.registerFlightTicket(AirlineSystem.java:29)
+	at Main.generatePassangers(Main.java:77)
+	at Main.main(Main.java:89)

@@ -1,5 +1,6 @@
 import lombok.extern.slf4j.Slf4j;
 import model.Corporate;
+import repository.FlightTicketRepository;
 import service.NotificationService;
 import airlineSystem.AirlineSystem;
 import exception.*;
@@ -9,6 +10,7 @@ import model.User;
 import service.ConsoleNotificationService;
 import net.datafaker.Faker;
 import service.imple.EmailNotification;
+import service.imple.SmsNotification;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -17,6 +19,10 @@ import java.util.Map;
 
 @Slf4j
 public class Main {
+    private static final String JDBC_URL = "jdbc:h2:./data/airlinesystem_db";
+    private static final String DB_USER = "sa";
+    private static final String DB_PASSWORD = "";
+
     private static void generatePassangers(AirlineSystem airlineSystem, int count){
         Faker faker = new Faker(new Locale("ru"));
         Faker englishfaker = new Faker(new Locale("en"));
@@ -27,59 +33,78 @@ public class Main {
             double priceTicket = faker.number().randomDouble(2, 2000, 200000);
             String rate = rates[faker.random().nextInt(rates.length)];
             String email = i + "_" + englishfaker.internet().emailAddress();
-            String phone = faker.phoneNumber().cellPhone();
+            String phone = "+79" + faker.number().digits(9);
             double balance = faker.number().randomDouble(2, 50, 2000000);
             LocalDate departureDate = LocalDate.now().plusDays(1 + faker.random().nextInt(30));
             FlightTicket ticket;
-            try {
-                if (i % 10 == 0) {
-                    ticket = Corporate.builder()
-                            .passengerName(faker.company().name())
-                            .priceOfTicket(priceTicket)
-                            .rate(rate)
-                            .departureDate(departureDate)
-                            .moneyBalance(balance)
-                            .activeLicensesCount(faker.number().numberBetween(2, 10))
-                            .build();
-                } else {
-                    ticket = User.builder()
-                            .passengerName(name)
-                            .priceOfTicket(priceTicket)
-                            .rate(rate)
-                            .departureDate(departureDate)
-                            .moneyBalance(balance)
-                            .build();
-                    int countOfOptions = faker.number().numberBetween(1, 4);
-                    for (int j = 0; j < countOfOptions; j++) {
-                        String optionName = availableOptions[faker.random().nextInt(availableOptions.length)];
-                        double optionPrice = faker.number().numberBetween(0, 2500);
-                        ticket.addOption(Option.builder()
-                                .name(optionName)
-                                .price(optionPrice)
-                                .weight(faker.random().nextDouble(0, 32))
-                                .build());
-                    }
-                    if (faker.bool().bool()) {
-                        ticket.addOption(Option.builder()
-                                .name("РУЧНАЯ КЛАДЬ")
-                                .price(0)
-                                .weight(faker.number().randomDouble(2, 5, 10))
-                                .build());
-                    }
+            if (i % 10 == 0) {
+                ticket = Corporate.builder()
+                        .passengerName(faker.company().name())
+                        .phone(phone)
+                        .priceOfTicket(priceTicket)
+                        .rate(rate)
+                        .departureDate(departureDate)
+                        .moneyBalance(balance)
+                        .activeLicensesCount(faker.number().numberBetween(2, 10))
+                        .build();
+            } else {
+                ticket = User.builder()
+                        .passengerName(name)
+                        .phone(phone)
+                        .priceOfTicket(priceTicket)
+                        .rate(rate)
+                        .departureDate(departureDate)
+                        .moneyBalance(balance)
+                        .build();
+                int countOfOptions = faker.number().numberBetween(1, 4);
+                for (int j = 0; j < countOfOptions; j++) {
+                    String optionName = availableOptions[faker.random().nextInt(availableOptions.length)];
+                    double optionPrice = faker.number().numberBetween(0, 2500);
+                    ticket.addOption(Option.builder()
+                            .name(optionName)
+                            .price(optionPrice)
+                            .weight(faker.random().nextDouble(0, 32))
+                            .build());
                 }
-                airlineSystem.registerFlightTicket(email, ticket);
-            }catch( DuplicatePassengerException exception){
-                log.warn("Не удалось зарегистрировать пассажира {}: {}", email, exception.getMessage());
+                if (faker.bool().bool()) {
+                    ticket.addOption(Option.builder()
+                            .name("РУЧНАЯ КЛАДЬ")
+                            .price(0)
+                            .weight(faker.number().randomDouble(2, 5, 10))
+                            .build());
+                }
             }
+            airlineSystem.registerFlightTicket(email, ticket);
         }
     }
     public static void main(String[] args) throws FlightTicketNotFoundException, InsufficientFundsException {
+
+        FlightTicketRepository repository = new FlightTicketRepository(JDBC_URL, DB_USER, DB_PASSWORD);
+        repository.initDatabase();
         NotificationService emailService = new EmailNotification();
-        AirlineSystem system = new AirlineSystem(emailService);
-        generatePassangers(system, 50);
-        system.printDatabase();
+        NotificationService smsService = new SmsNotification();
+        AirlineSystem system = new AirlineSystem(emailService, repository);
+
+        if (system.getTotalFlightTickets() == 0){
+            generatePassangers(system, 30);
+        }else {
+            System.out.println("[Система] Данные успешно загружены из существующего файла БД H2");
+        }
+//        System.out.println("\n=========ОТПРАВКА SMS-УВЕДОМЛЕНИЙ ПЕРВЫМ 10 ПАССАЖИРАМ=========");
+//        List<FlightTicket> allTickets = repository.findAll();
+//        allTickets.stream().limit(10).forEach(ticket -> {
+//            String msg = "Уважаемый " + ticket.getPassengerName() + ", ваш билет оформлен!";
+//            smsService.sendNotification(msg, ticket.getPhone());
+//        });
+//        System.out.println("\n=========ОТПРАВКА EMAIL-УВЕДОМЛЕНИЙ ПЕРВЫМ 10 ПАССАЖИРАМ=========");
+//        List<FlightTicket> allTickets2 = repository.findAll();
+//        allTickets.stream().limit(10).forEach(ticket -> {
+//           system.processPaymentByEmail(email);
+//        });
+
+
         System.out.println("--------------АНАЛИТИКА STREAM API--------------");
-        System.out.println("\nВсего записей в базе: " + system.getDatabase().size());
+        System.out.println("\nВсего записей в базе: " + system.getTotalFlightTickets());
         System.out.println("\nОбщая выручка: " + system.calculateTotalRevenue());
         System.out.println("\nКоличество BUSINESS билетов: " + system.countBusinessTickets());
         List<FlightTicket> businessClients = system.findVIPTickets(30000);
@@ -90,18 +115,13 @@ public class Main {
         Map<String, List<FlightTicket>> grouped = system.groupTicketsByRate();
         grouped.forEach((plan, tickets) -> System.out.printf("  - Тариф %s: %d чел.%n", plan, tickets.size()));
         System.out.println("=========Проверка обработки исключений=========");
-        try{
-            String email = system.getDatabase().keySet().iterator().next();
-            system.processPaymentByEmail(email);
-            system.processPaymentByEmail("some_email@mail.ru");
-        }catch(FlightTicketNotFoundException | InsufficientFundsException e){
-            System.out.println("[Перехвачено исключение] " +e.getMessage());
-        }
-        try {
-            new User("Ксюша", -1000.0, "ECONOMY", LocalDate.now().plusDays(14), 2000);
-        }
-        catch (DepatureDateExpiredException | InvalidFlightTicketException exception){
-            System.out.println("[Перехвачено исключение] " + exception.getMessage());
-        }
+//        try{
+//            system.processPaymentByEmail("some_email@mail.ru");
+//        }catch(FlightTicketNotFoundException | InsufficientFundsException e) {
+//            System.out.println("[Перехвачено исключение] " + e.getMessage());
+//        }
+
+        System.out.println("\n=== ПОЛНЫЙ СПИСОК ПОДПИСОК В БД H2 ===");
+        repository.findAll().forEach(System.out::println);
     }
 }

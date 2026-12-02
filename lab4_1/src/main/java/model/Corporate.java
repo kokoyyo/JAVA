@@ -12,9 +12,14 @@ import java.time.LocalDate;
 public class Corporate extends FlightTicket{
     @Getter
     private final int activeLicensesCount;
-    public Corporate(String passengerName, double priceOfTicket, String rate, LocalDate date, double balance, int activeLicensesCount)
+    public Corporate(String passengerName,String phone, double priceOfTicket, String rate, LocalDate date, double balance, int activeLicensesCount)
             throws DepatureDateExpiredException{
-        super(passengerName, priceOfTicket, rate.toUpperCase(), date, balance, true);
+        super(passengerName, phone, priceOfTicket, rate.toUpperCase(), date, balance, true);
+        this.activeLicensesCount = Math.max(1, activeLicensesCount);
+    }
+    public Corporate(String passengerName, String phone, double priceOfTicket, String rate, LocalDate date, double balance, int activeLicensesCount, Baggage baggage)
+            throws DepatureDateExpiredException {
+        super(passengerName, phone, priceOfTicket, rate.toUpperCase(), date, balance, baggage);
         this.activeLicensesCount = Math.max(1, activeLicensesCount);
     }
     @Override

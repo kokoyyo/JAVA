@@ -1,14 +1,15 @@
 package repository;
 
 import exception.DataAccessException;
-import model.Corporate;
-import model.FlightTicket;
-import model.Option;
+import exception.DepatureDateExpiredException;
+import model.*;
+
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.sql.*;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -27,9 +28,7 @@ public class FlightTicketRepository {
     private Connection getConnection() throws SQLException{
         return DriverManager.getConnection(url, user, passwd);
     }
-    /**
-     * Читает schema.sql из resources и создает таблицы при старте.
-     */
+
     public void initDatabase(){
         try (InputStream is = getClass().getClassLoader().getResourceAsStream("schema.sql")) {
             if (is == null) {
@@ -60,8 +59,8 @@ public class FlightTicketRepository {
                 """;
         String deleteOptionsSql = "DELETE FROM FlightTicket_Options WHERE (flight_ticket_email = ?)";
         String insertOptionsSql = """
-                INSERT INTO FlightTicket_Options (flight_ticket_email, flight_ticket_phone, option_name, option_price, option_weight)
-                VALUES(?,?,?,?,?)
+                INSERT INTO FlightTicket_Options (flight_ticket_email, option_name, option_price, option_weight)
+                VALUES(?,?,?,?)
                 """;
 
         try (Connection conn = getConnection()){
@@ -91,12 +90,12 @@ public class FlightTicketRepository {
                 delOptStmt.executeUpdate();
                 for (Option opt : ticket.getAddedOption()){
                     insOptStmt.setString(1, email);
-                    insOptStmt.setString(2, opt.getPhone());
-                    insOptStmt.setString(3, opt.getName());
-                    insOptStmt.setDouble(4, opt.getPrice());
-                    insOptStmt.setDouble(5, opt.getWeight());
-                    insOptStmt.executeUpdate();
+                    insOptStmt.setString(2, opt.getName());
+                    insOptStmt.setDouble(3, opt.getPrice());
+                    insOptStmt.setDouble(4, opt.getWeight());
+                    insOptStmt.addBatch();
                 }
+                insOptStmt.executeBatch();
                 conn.commit();
                 System.out.println("Билет и опции сохранена [" + email + "]");
          } catch (SQLException e){
@@ -128,12 +127,51 @@ public class FlightTicketRepository {
         List<FlightTicket> result = new ArrayList<>();
         try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(selectAllSql);ResultSet rs = stmt.executeQuery()){
             while (rs.next()){
-                result.add(mapToRawFlightTicket(conn, rs));
+                result.add(mapRowToFlightTicket(conn, rs));
             }
             return result;
         }catch (SQLException e){
             throw new DataAccessException("Ошибка при получении всех билетов из БД", e);
         }
+    }
+
+    private FlightTicket mapRowToFlightTicket(Connection conn, ResultSet rs) throws SQLException {
+        String email = rs.getString("email");
+        String phone = rs.getString("phone");
+        String passengerName = rs.getString("passengerName");
+        String rate = rs.getString("rate");
+        String ticket_type = rs.getString("ticket_type");
+        double priceOfTicket = rs.getDouble("priceOfTicket");
+        int licenses_count = rs.getInt("licenses_count");
+        Date departureDate = rs.getDate("departureDate");
+        String included_baggage_name = rs.getString("included_baggage_name");
+        double included_baggage_weight = rs.getDouble("included_baggage_weight");
+        Baggage baggage = new Baggage(included_baggage_name, included_baggage_weight);
+        FlightTicket ticket;
+        try {
+            if ("CORPORATE".equalsIgnoreCase(ticket_type)) {
+                ticket = new Corporate(passengerName, phone, priceOfTicket, rate, departureDate.toLocalDate(), 10000000000.0, licenses_count, baggage);
+            } else {
+                ticket = new User(passengerName, phone, priceOfTicket, rate, departureDate.toLocalDate(), 100000000.0, baggage);
+            }
+        }   catch (DepatureDateExpiredException e) {
+                throw new DataAccessException("Неверная дата вылета в БД для email " + email, e);
+        }
+
+        String selectOptionsSql = "SELECT option_name, option_price, option_weight FROM FlightTicket_Options WHERE flight_ticket_email = ?";
+        try (PreparedStatement optStmt = conn.prepareStatement(selectOptionsSql)) {
+            optStmt.setString(1, email);
+            try (ResultSet optRs = optStmt.executeQuery()) {
+                while (optRs.next()) {
+                    ticket.addOption(new Option(
+                            optRs.getString("option_name"),
+                            optRs.getDouble("option_price"),
+                            optRs.getDouble("option_weight")
+                    ));
+                }
+            }
+        }
+        return ticket;
     }
 
 }

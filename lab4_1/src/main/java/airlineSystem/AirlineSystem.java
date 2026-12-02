@@ -23,7 +23,7 @@ public class AirlineSystem {
     private final FlightTicketRepository repository;
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,6}$");
     public void registerFlightTicket(String email, FlightTicket ticket){
-        if (email == null || !EMAIL_PATTERN.matcher(email).matches()){
+        if (email == null || !EMAIL_PATTERN.matcher(email).matches()) {
             throw new InvalidEmailException("Неверный email. [Передано: " + email + "]");
         }
         repository.save(email, ticket);
@@ -62,23 +62,23 @@ public class AirlineSystem {
     public int getTotalFlightTickets(){
         return repository.findAll().size();
     }
-    public void printDatabase() {
-        System.out.println("\n================ БАЗА ДАННЫХ ПАССАЖИРОВ ================");
-        System.out.printf("%-30s | %-25s | %-10s | %-10s%n", "Email", "Имя пассажира", "Тариф", "Цена");
-        System.out.println("--------------------------------------------------------------------------");
-
-        for (Map.Entry<String, FlightTicket> entry : database.entrySet()) {
-            String email = entry.getKey();
-            FlightTicket ticket = entry.getValue();
-
-            System.out.printf("%-30s | %-25s | %-10s | %-10.2f%n",
-                    email,
-                    ticket.getPassengerName(),
-                    ticket.getRate(),
-                    ticket.calculateFinalPrice());
-        }
-        System.out.println("==========================================================");
-        System.out.println("Всего записей: " + database.size());
-    }
+//    public void printDatabase() {
+//        System.out.println("\n================ БАЗА ДАННЫХ ПАССАЖИРОВ ================");
+//        System.out.printf("%-30s | %-25s | %-10s | %-10s%n", "Email", "Имя пассажира", "Тариф", "Цена");
+//        System.out.println("--------------------------------------------------------------------------");
+//
+//        for (Map.Entry<String, FlightTicket> entry : database.entrySet()) {
+//            String email = entry.getKey();
+//            FlightTicket ticket = entry.getValue();
+//
+//            System.out.printf("%-30s | %-25s | %-10s | %-10.2f%n",
+//                    email,
+//                    ticket.getPassengerName(),
+//                    ticket.getRate(),
+//                    ticket.calculateFinalPrice());
+//        }
+//        System.out.println("==========================================================");
+//        System.out.println("Всего записей: " + database.size());
+//    }
 
 }
