@@ -9,8 +9,8 @@ CREATE TABLE IF NOT EXISTS FlightTickets(
     departureDate DATE,
     money_balance DOUBLE DEFAULT 0.0,
     included_baggage_name VARCHAR(100),
-    included_baggage_weight DOUBLE
-
+    included_baggage_weight DOUBLE,
+    is_paid BOOLEAN DEFAULT FALSE
 );
 
 CREATE TABLE IF NOT EXISTS FlightTicket_Options(

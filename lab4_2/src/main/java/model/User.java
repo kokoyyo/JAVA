@@ -7,15 +7,14 @@ import lombok.ToString;
 @ToString(callSuper = true)
 @SuperBuilder
 public class User extends FlightTicket{
-    public User(String passengerName, String phone, double priceOfTicket, String rate, LocalDate date, double balance)
-                                  throws DepatureDateExpiredException {
-        super(passengerName, phone, priceOfTicket, rate!= null ? rate.toUpperCase() : "ECONOMY",
-                date != null ? date : LocalDate.now().plusDays(1), balance, false);
-    }
-    public User(String passengerName, String phone, double priceOfTicket, String rate, LocalDate date, double balance, Baggage baggage)
+    public User(String email, String passengerName, String phone, double priceOfTicket, String rate, LocalDate date, double balance)
             throws DepatureDateExpiredException {
-        super(passengerName, phone, priceOfTicket, rate != null ? rate.toUpperCase() : "ECONOMY",
-                date != null ? date : LocalDate.now().plusDays(1), balance, baggage);
+        super(email, passengerName, phone, priceOfTicket, rate, date, balance, false);
+    }
+
+    public User(String email, String passengerName, String phone, double priceOfTicket, String rate, LocalDate date, double balance, Baggage baggage, boolean isPaid)
+            throws DepatureDateExpiredException {
+        super(email, passengerName, phone, priceOfTicket, rate, date, balance, baggage, isPaid);
     }
     @Override
     public double calculateFinalPrice(){

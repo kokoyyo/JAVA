@@ -1,8 +1,5 @@
 package airlineSystem;
-import exception.DuplicatePassengerException;
-import exception.FlightTicketNotFoundException;
-import exception.InsufficientFundsException;
-import exception.InvalidEmailException;
+import exception.*;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,11 +49,15 @@ public class AirlineSystem {
         if (ticket == null){
             throw new FlightTicketNotFoundException("Билет с email " + email + " не был оформлен в системе.");
         }
+        if (ticket.isPaid()) {
+            throw new TicketAlreadyPaidException("Билет с email " + email + " уже был оплачен ранее.");
+        }
         double finalPrice = ticket.calculateFinalPrice();
         if (ticket.getMoneyBalance() < finalPrice){
             throw new InsufficientFundsException("На балансе недостаточно средств. [К оплате: " + finalPrice + " рублей. Баланс " + ticket.getMoneyBalance() + " руб.]");
         }
         ticket.transferAssets(finalPrice);
+        ticket.setPaid(true);
         repository.save(email,ticket);
         String message = String.format("%tF, %tT: Билет оплачен на имя %s.\n Тариф [%s]. К оплате: %.2f руб.", now, now,ticket.getPassengerName(),ticket.getRate(), finalPrice);
         notificationService.sendNotification(message,email);
@@ -64,5 +65,6 @@ public class AirlineSystem {
     public int getTotalFlightTickets(){
         return repository.findAll().size();
     }
+    public List<FlightTicket> getAllFlightTickets(){return repository.findAll();}
 
 }

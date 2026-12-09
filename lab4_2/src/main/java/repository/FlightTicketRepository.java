@@ -53,9 +53,9 @@ public class FlightTicketRepository {
     public void save(String email, FlightTicket ticket){
         String sql = """ 
                 MERGE INTO FlightTickets (email, phone, passengerName, rate, ticket_type, priceOfTicket, licenses_count,
-                departureDate, money_balance, included_baggage_name, included_baggage_weight)
+                departureDate, money_balance, included_baggage_name, included_baggage_weight, is_paid)
                 KEY (email) 
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                 """;
         String deleteOptionsSql = "DELETE FROM FlightTicket_Options WHERE (flight_ticket_email = ?)";
         String insertOptionsSql = """
@@ -86,6 +86,7 @@ public class FlightTicketRepository {
                     ticketStmt.setString(10, null);
                     ticketStmt.setDouble(11, 0.0);
                 }
+                ticketStmt.setBoolean(12, ticket.isPaid());
                 ticketStmt.executeUpdate();
                 delOptStmt.setString(1, email);
                 delOptStmt.executeUpdate();
@@ -148,13 +149,16 @@ public class FlightTicketRepository {
         double balance = rs.getDouble("money_balance");
         String included_baggage_name = rs.getString("included_baggage_name");
         double included_baggage_weight = rs.getDouble("included_baggage_weight");
+        boolean isPaid = rs.getBoolean("is_paid");
         Baggage baggage = new Baggage(included_baggage_name, included_baggage_weight);
         FlightTicket ticket;
         try {
             if ("CORPORATE".equalsIgnoreCase(ticket_type)) {
-                ticket = new Corporate(passengerName, phone, priceOfTicket, rate, departureDate.toLocalDate(), balance, licenses_count, null);
+                ticket = new Corporate(email, passengerName, phone, priceOfTicket, rate,
+                        departureDate.toLocalDate(), balance, licenses_count, null, isPaid);
             } else {
-                ticket = new User(passengerName, phone, priceOfTicket, rate, departureDate.toLocalDate(), balance, baggage);
+                ticket = new User(email, passengerName, phone, priceOfTicket, rate,
+                        departureDate.toLocalDate(), balance, baggage, isPaid);
             }
         }   catch (DepatureDateExpiredException e) {
                 throw new DataAccessException("Неверная дата вылета в БД для email " + email, e);

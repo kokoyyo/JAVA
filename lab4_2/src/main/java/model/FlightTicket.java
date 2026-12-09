@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import lombok.ToString;
 
@@ -14,6 +15,8 @@ import lombok.ToString;
 @SuperBuilder
 @ToString
 public abstract class FlightTicket {
+    @Setter
+    private boolean paid;
     private final String passengerName;
     private final Baggage includedBaggage;
     private final double priceOfTicket;
@@ -21,21 +24,22 @@ public abstract class FlightTicket {
     private final LocalDate departureDate;
     private final String phone;
     public double moneyBalance;
+    private final String email;
 
     private List<Option> addedOption = new ArrayList<>();
 
     private static final Pattern EMPTY_PATTERN = Pattern.compile("^\\s*$");
 
-    public FlightTicket(String passengerName, String phone, double priceOfTicket, String rate,
+    public FlightTicket(String email, String passengerName, String phone, double priceOfTicket, String rate,
                         LocalDate date, double balance, boolean isCorporate)
             throws DepatureDateExpiredException {
-        this(passengerName, phone, priceOfTicket, rate, date, balance,
-                isCorporate ? null
-                        : Baggage.builder().name("Базовый багаж").weight(23.0).build());
+        this(email, passengerName, phone, priceOfTicket, rate, date, balance,
+                isCorporate ? (Baggage) null
+                        : Baggage.builder().name("Базовый багаж").weight(23.0).build(), false);
     }
 
-    public FlightTicket(String passengerName, String phone, double priceOfTicket, String rate,
-                        LocalDate date, double balance, Baggage baggage)
+    public FlightTicket(String email, String passengerName, String phone, double priceOfTicket, String rate,
+                        LocalDate date, double balance, Baggage baggage, boolean isPaid)
             throws DepatureDateExpiredException {
         if (passengerName == null || EMPTY_PATTERN.matcher(passengerName).matches()) {
             throw new InvalidFlightTicketException("Имя владельца билета не может быть пустым! Передано [" + passengerName + "]");
@@ -64,6 +68,8 @@ public abstract class FlightTicket {
         this.departureDate = date;
         this.moneyBalance = balance;
         this.includedBaggage = baggage;
+        this.email = email;
+        this.paid=isPaid;
     }
 
     public abstract double calculateFinalPrice();
@@ -83,4 +89,6 @@ public abstract class FlightTicket {
     public void transferAssets(double price) {
         this.moneyBalance -= price;
     }
+
+
 }
