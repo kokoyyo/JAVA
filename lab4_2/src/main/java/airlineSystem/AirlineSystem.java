@@ -23,6 +23,12 @@ public class AirlineSystem {
         if (email == null || !EMAIL_PATTERN.matcher(email).matches()) {
             throw new InvalidEmailException("Неверный email. [Передано: " + email + "]");
         }
+        if (repository.findByEmail(email) != null) {
+            throw new DuplicatePassengerException("Пассажир с email " + email + " уже зарегистрирован.");
+        }
+        if (repository.findByPhone(ticket.getPhone()) != null) {
+            throw new DuplicatePassengerException("Пассажир с телефоном " + ticket.getPhone() + " уже зарегистрирован.");
+        }
         repository.save(email, ticket);
     }
 
@@ -66,5 +72,23 @@ public class AirlineSystem {
         return repository.findAll().size();
     }
     public List<FlightTicket> getAllFlightTickets(){return repository.findAll();}
-
+    public void processPaymentByPhone(String phone) throws FlightTicketNotFoundException, InsufficientFundsException {
+        FlightTicket ticket = repository.findByPhone(phone);
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        if (ticket == null) {
+            throw new FlightTicketNotFoundException("Билет с телефоном " + phone + " не был оформлен в системе.");
+        }
+        if (ticket.isPaid()) {
+            throw new TicketAlreadyPaidException("Билет с телефоном " + phone + " уже был оплачен ранее.");
+        }
+        double finalPrice = ticket.calculateFinalPrice();
+        if (ticket.getMoneyBalance() < finalPrice) {
+            throw new InsufficientFundsException("На балансе недостаточно средств. [К оплате: " + finalPrice + " рублей. Баланс " + ticket.getMoneyBalance() + " руб.]");
+        }
+        ticket.transferAssets(finalPrice);
+        ticket.setPaid(true);
+        repository.save(ticket.getEmail(), ticket);
+        String message = String.format("%tF, %tT: Билет оплачен на имя %s.\n Тариф [%s]. К оплате: %.2f руб.", now, now, ticket.getPassengerName(), ticket.getRate(), finalPrice);
+        notificationService.sendNotification(message, phone);
+    }
 }

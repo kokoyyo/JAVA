@@ -29,19 +29,19 @@ public class MainController {
     @FXML private TableColumn<FlightTicket, Double> finalPrice;
     @FXML private TableColumn<FlightTicket, String> options;
     @FXML private TableColumn<FlightTicket, Boolean> isPaid;
-    @FXML private TextField payEmailField;
     @FXML private TextField emailField;
     @FXML private TextField phoneField;
     @FXML private TextField nameField;
     @FXML private ComboBox<String> typeField;
     @FXML private ComboBox<String> rateField;
     @FXML private TextField finalPriceField;
-    @FXML private TextField optionsField;
     @FXML private TextField licensesField;
     @FXML private CheckBox additionalBaggageOpt;
     @FXML private CheckBox luggageOpt;
     @FXML private Label totalPassengerLabel;
     @FXML private Label totalRevenueLabel;
+    @FXML private ComboBox<String> paymentTypeCombo;
+    @FXML private TextField paymentField;
     private AirlineSystem airlineSystem;
     private final ObservableList<FlightTicket> tableData = FXCollections.observableArrayList();
     public void setAirlineSystem(AirlineSystem airlineSystem){
@@ -60,9 +60,23 @@ public class MainController {
             licensesField.setDisable(!isCorp);
             if (!isCorp) licensesField.setText("1");
         });
+        paymentTypeCombo.setItems(FXCollections.observableArrayList("Оплата по Email", "Оплата по Телефону"));
+        paymentTypeCombo.setValue("Оплата по Email");
+        paymentTypeCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
+            if ("Оплата по Email".equals(newVal)) {
+                paymentField.setPromptText("Введите Email");
+            } else {
+                paymentField.setPromptText("Введите Телефон");
+            }
+            paymentField.clear();
+        });
         flightTicketTableView.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
-            if (newSel != null && newSel.getEmail() != null) {
-                payEmailField.setText(newSel.getEmail());
+            if (newSel != null) {
+                if ("Оплата по Email".equals(paymentTypeCombo.getValue())) {
+                    paymentField.setText(newSel.getEmail());
+                } else {
+                    paymentField.setText(newSel.getPhone());
+                }
             }
         });
         namePassenger.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getPassengerName()));
@@ -141,30 +155,38 @@ public class MainController {
 
         } catch (NumberFormatException e) {
             showAlert(Alert.AlertType.WARNING, "Ошибка ввода", "Проверьте корректность чисел (цена и количество лицензий).");
-        } catch (InvalidFlightTicketException | DataAccessException | DepatureDateExpiredException  | InvalidOptionException e) {
-            showAlert(Alert.AlertType.ERROR, "Ошибка регистрации", e.getMessage());
         } catch(InvalidEmailException e){
             showAlert(Alert.AlertType.ERROR, "Некорректный email\n. ОБРАЗЕЦ: name@example.ru", e.getMessage());
+        } catch (Exception e) {
+            showAlert(Alert.AlertType.ERROR, "Ошибка регистрации", e.getMessage());
         }
     }
 
     @FXML
     private void handlePay() {
         try {
-            String email = payEmailField.getText().trim();
-            if (email.isEmpty()) {
-                showAlert(Alert.AlertType.WARNING, "Внимание", "Выберите клиента в таблице или введите Email.");
+            String input = paymentField.getText().trim();
+            if (input.isEmpty()) {
+                showAlert(Alert.AlertType.WARNING, "Внимание", "Введите Email или Телефон для оплаты.");
                 return;
             }
-            airlineSystem.processPaymentByEmail(email);
+
+            String type = paymentTypeCombo.getValue();
+
+            if ("Оплата по Email".equals(type)) {
+                airlineSystem.processPaymentByEmail(input);
+            } else {
+                airlineSystem.processPaymentByPhone(input);
+            }
+
             refreshData();
             showAlert(Alert.AlertType.INFORMATION, "Оплата проведена",
-                    "Оплата для " + email + " успешно выполнена. Уведомление отправлено!");
+                    "Оплата для " + input + " успешно выполнена. Уведомление отправлено!");
+
+        } catch (TicketAlreadyPaidException e) {
+            showAlert(Alert.AlertType.WARNING, "Билет уже оплачен", e.getMessage());
         } catch (FlightTicketNotFoundException | DataAccessException | InsufficientFundsException e) {
             showAlert(Alert.AlertType.ERROR, "Ошибка оплаты", e.getMessage());
-        }
-        catch (TicketAlreadyPaidException e) {
-            showAlert(Alert.AlertType.WARNING, "Билет уже оплачен", e.getMessage());
         }
     }
 
@@ -192,6 +214,5 @@ public class MainController {
         alert.setContentText(message);
         alert.showAndWait();
     }
-
 
 }

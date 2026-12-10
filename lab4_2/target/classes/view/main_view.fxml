@@ -68,11 +68,13 @@
                 <Label fx:id="totalPassengerLabel" text="Активных клиентов: 0" style="-fx-font-weight: bold; -fx-text-fill: #2C3E50;"/>
                 <Label fx:id="totalRevenueLabel" text="Прогнозируемая выручка: 0.00 руб." style="-fx-font-weight: bold; -fx-text-fill: #2C3E50;"/>
             </HBox>
-        <HBox spacing="25.0" alignment="CENTER_RIGHT" style="-fx-background-color: #edf2f7; -fx-border-color: #F5F5F5;">
-            <TextField fx:id="payEmailField" promptText="Email для оплаты (или выберите строку)" prefWidth="240.0"/>
-            <Button text="Провести оплату" onAction="#handlePay"
-                    style="-fx-background-color: #D6E4F0; -fx-text-fill: #2C3E50; -fx-font-weight: bold; -fx-background-radius: 5;"/>
-        </HBox>
+            <!-- Панель оплаты внизу -->
+            <HBox spacing="15.0" alignment="CENTER_RIGHT" style="-fx-padding: 10;">
+                <ComboBox fx:id="paymentTypeCombo" prefWidth="180.0" />
+                <TextField fx:id="paymentField" promptText="Введите Email или Телефон" prefWidth="250.0"/>
+                <Button text="Провести оплату" onAction="#handlePay"
+                        style="-fx-background-color: #2b6cb0; -fx-text-fill: white; -fx-font-weight: bold;"/>
+            </HBox>
         </VBox>
     </bottom>
 

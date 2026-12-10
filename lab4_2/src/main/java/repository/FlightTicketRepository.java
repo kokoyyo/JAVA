@@ -123,7 +123,6 @@ public class FlightTicketRepository {
             throw new DataAccessException("Ошибка при поиске билета по email:" + email, e);
         }
     }
-   // public List<FlightTicket> findByPhone(String phone){}
     public List<FlightTicket> findAll(){
         String selectAllSql = "SELECT * FROM FlightTickets";
         List<FlightTicket> result = new ArrayList<>();
@@ -193,5 +192,19 @@ public class FlightTicketRepository {
             throw new DataAccessException("Ошибка при получении email", e);
         }
         return emails;
+    }
+    public FlightTicket findByPhone(String phone){
+        String selectTicketSql = "SELECT * FROM FlightTickets WHERE phone = ?";
+        try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(selectTicketSql)){
+            stmt.setString(1, phone);
+            try (ResultSet rs = stmt.executeQuery()){
+                if (rs.next()){
+                    return mapRowToFlightTicket(conn, rs);
+                }
+                return null;
+            }
+        } catch (SQLException e){
+            throw new DataAccessException("Ошибка при поиске билета по телефону: " + phone, e);
+        }
     }
 }

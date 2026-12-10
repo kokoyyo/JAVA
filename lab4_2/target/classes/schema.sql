@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS FlightTickets(
     email VARCHAR(255) PRIMARY KEY,
-    phone VARCHAR(12) NOT NULL,
+    phone VARCHAR(12) NOT NULL UNIQUE,
     passengerName VARCHAR(255) NOT NULL,
     rate VARCHAR(10) NOT NULL,
     ticket_type VARCHAR(20) NOT NULL,
